@@ -24,7 +24,18 @@ def split_data(folder, name, classes):
     test = df[df.image.str.startswith("img/ts")]
     if len(df) != len(tr) + len(test) or not df.image.is_unique:
         raise ValueError("Unexpected filenames or repeated paths")
-    train, val = train_test_split(tr, test_size=1/8, stratify=tr.grade, random_state=0)
+    # Preserve original membership and ordering after deleting duplicate tr images.
+    saved = folder / "split_v1.csv"
+    if saved.exists():
+        order = pd.read_csv(saved)
+        if (not order.image.is_unique or set(order.image) != set(tr.image)
+                or set(order.split) != {"train", "val"}):
+            raise ValueError(f"Split does not match the training pool: {saved}")
+        by_image = tr.set_index("image", drop=False)
+        train, val = (by_image.loc[order.loc[order.split == key, "image"]].reset_index(drop=True)
+                      for key in ("train", "val"))
+    else:
+        train, val = train_test_split(tr, test_size=1/8, stratify=tr.grade, random_state=0)
     for part in (train, val, test):
         if set(part.grade) != set(range(classes)):
             raise ValueError("Missing or unexpected grade")
@@ -42,7 +53,8 @@ def main():
     weights = WEIGHTS / ("RETFound_OCT/RETFound_mae_natureOCT.pth" if mod == "OCT"
                          else "RETFound_mae_natureCFP/RETFound_mae_natureCFP.pth")
     classes = 3 if mod == "OCT" else 5
-    parts = split_data(folder, "FP.csv" if mod == "CFP" else f"{mod}.csv", classes)
+    name = "FP.csv" if mod == "CFP" else f"{mod}.csv"
+    parts = split_data(folder, name, classes)
     OUTPUT.mkdir(parents=True, exist_ok=True)
     mode = "full" if args.full else "smoke"
     run = Path(tempfile.mkdtemp(dir=OUTPUT, prefix=f"{mod}_{mode}_"))
@@ -69,7 +81,10 @@ def main():
     (run / "run.json").write_text(json.dumps({
         "revision": revision, "command": cmd, "mode": mode,
         "uv_lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
-        "split": "stratified by grade on tr, 1/8 validation, seed 0, original ts test",
+        "annotations_sha256": hashlib.sha256((folder / name).read_bytes()).hexdigest(),
+        "split": ("cleanup-v1: original train/val minus duplicates, original ts test"
+                  if (folder / "split_v1.csv").exists() else
+                  "stratified by grade on tr, 1/8 validation, seed 0, original ts test"),
     }, indent=2))
     log = run / "run.log"
     with log.open("w") as stream:

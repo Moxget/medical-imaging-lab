@@ -41,21 +41,40 @@ bash benchmarks/retfound/import_local.sh /data/lr/inspiration/RETFound
 
 ## MMRDR 数据检查与正式训练
 
-默认数据根目录是主仓库旁的 `multi-data/MMRDR/dataset`。可通过 `MMRDR_DATA` 指向包含三个 `MMRDR-*` 目录的绝对路径。保留官方 `ts` 测试集，按 grade 分层，从 `tr` 取 1/8 做验证，随机种子为 0。这是本地划分，作者未提供逐图验证名单。
+默认数据根目录是主仓库旁的 `multi-data/MMRDR/dataset`。可通过 `MMRDR_DATA` 指向包含三个 `MMRDR-*` 目录的绝对路径。保留官方 `ts` 测试集。原始版按 grade 分层，从 `tr` 取 1/8 做验证，随机种子为 0。清理版优先读取各模态的 `split_v1.csv`，保持其余样本的集合归属和顺序。这是本地划分，作者未提供逐图验证名单。
 
 ```bash
 uv run --project benchmarks/mmrdr --frozen python benchmarks/mmrdr/audit.py
 ```
 
-2026-12-14 检查了 24,460 张图像，标注文件与图像路径一一对应。重复数按同一模态内字节相同的 SHA-256 分组统计。详情位于 `outputs/mmrdr/audit.json`。
+### MMRDR 清理版 v1（2026-12-14）
 
-| 模态 | 训练 | 验证 | 测试 | 跨原始 tr/ts 重复组 | 跨本地训练/验证重复组 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| OCT | 2079 | 297 | 562 | 0 | 0 |
-| CFP | 7781 | 1112 | 2225 | 34 | 8 |
-| UWF | 6831 | 976 | 2597 | 2 | 3 |
+共 24,356 张，原始版 24,460 张。原始 `tr` 包含本地训练集与验证集。共移出 104 张及对应 CSV 行，其中本地训练 100 张、本地验证 4 张。每张都已和保留副本逐字节比对。OCT、所有 `ts` 样本及其标注均未改变。
 
-当前入口保留原始样本。CFP、UWF 正式报告须披露重复风险。若要做去重实验，另存划分版本，优先保留测试集，将与测试集重复的图像从开发集剔除，其余同组图像分到同一侧。缺少患者 ID，文件哈希无法验证患者独立性。UWF 的 `img/tr000215.jpg` 第三个 lesion 标记为 2，超出二值范围。分级只读 grade，病灶任务需先核实该项。
+| 模态 | 移出 tr | 当前训练 | 当前验证 | 当前测试 | 跨 tr/ts 重复组（前 → 后） | 跨训练/验证重复组（前 → 后） |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| OCT | 0 | 2079 | 297 | 562 | 0 → 0 | 0 → 0 |
+| CFP | 96 | 7689 | 1108 | 2225 | 34 → 0 | 8 → 0 |
+| UWF | 8 | 6823 | 976 | 2597 | 2 → 0 | 3 → 0 |
+
+- 按用户指定，将 UWF 的 `img/tr000215.jpg` 第三个 lesion 标记从 2 改为 1，新值为 `[1, 0, 1, 0, 0, 0, 0]`。此改动只修订标注，未进行临床复判。全部 grade 保持原值。
+- [逐图移出与保留清单](mmrdr/remove_v1.csv) 沿用原复核组号。B 组保留测试侧，移出 38 张 tr，其中 B011 的三个 tr 副本均移出。C 组保留原本地验证侧，移出 10 张。E 组保留文件名排序靠前的一张，移出 56 张。
+- D 组 4 对 CFP 测试集内部重复仍保留，以维持官方测试集。重复判定仅覆盖文件字节完全相同的图像，无法据此验证患者独立性。
+- `outputs/mmrdr/audit.json` 为清理后结果。原始复核包 `outputs/mmrdr/review/` 和 `audit-original.json` 记录清理前状态。历史运行目录中的 CSV 仍对应旧版本。
+
+### 数据版本复现与恢复
+
+Git 保存脚本、移出清单和 [标注及划分校验值](mmrdr/v1.sha256)。实际数据目录独立于 Git，切换分支不改变数据。**当前机器已应用 v1**。仅在未经修改的 MMRDR 原始副本上执行以下复现命令。需要恢复旧版本时，在另一目录复制现有 dataset，放回备份中的同名原表和 img 内文件，在副本中移走两份 split_v1.csv，再用 MMRDR_DATA 指向该副本。
+
+```bash
+export MMRDR_DATA=/path/to/original-copy/dataset
+uv run --project benchmarks/mmrdr --frozen python benchmarks/mmrdr/clean_v1.py
+uv run --project benchmarks/mmrdr --frozen python benchmarks/mmrdr/clean_v1.py --apply
+manifest="$PWD/benchmarks/mmrdr/v1.sha256"
+(cd "$MMRDR_DATA" && sha256sum -c "$manifest")
+```
+
+默认仅检查。加 `--apply` 后在 dataset 同级的 `backups/train-cleanup-v1/` 中保留两份原始 CSV 和移出的 104 张图片。脚本会拒绝覆盖已有备份或对已清理数据重复执行。
 
 已在 RTX 4090 上用 512×512、batch 16 完成三项分级小样本验证，训练各 32 张，验证和测试每类各 2 张。独立 RETFound 在 224×224 下完成 IDRiD 20/10/10 张的单卡验证。这些结果仅验证流程。未运行全量训练、病灶识别或视觉语言模型。
 
