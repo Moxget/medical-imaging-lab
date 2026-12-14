@@ -76,13 +76,29 @@ manifest="$PWD/benchmarks/mmrdr/v1.sha256"
 
 默认仅检查。加 `--apply` 后在 dataset 同级的 `backups/train-cleanup-v1/` 中保留两份原始 CSV 和移出的 104 张图片。脚本会拒绝覆盖已有备份或对已清理数据重复执行。
 
-已在 RTX 4090 上用 512×512、batch 16 完成三项分级小样本验证，训练各 32 张，验证和测试每类各 2 张。独立 RETFound 在 224×224 下完成 IDRiD 20/10/10 张的单卡验证。这些结果仅验证流程。未运行全量训练、病灶识别或视觉语言模型。
+已在 RTX 4090 上用 512×512、batch 16 完成三项分级小样本验证，训练各 32 张，验证和测试每类各 2 张。独立 RETFound 在 224×224 下完成 IDRiD 20/10/10 张的单卡验证。这些小样本结果仅验证流程。全量 RETFound 复现单独记录，暂未覆盖视觉语言模型。
 
 如需开始 OCT 100 轮全量微调，单独执行以下命令。显存不足时可加 `--batch-size 8`，入口通过梯度累积保持有效 batch 为 16。
 
 ```bash
 CUDA_VISIBLE_DEVICES=2 uv run --project benchmarks/mmrdr --frozen python benchmarks/mmrdr/run.py OCT --full
 ```
+
+### 断开终端后继续复现论文表 3
+
+2026-12-14 启动的会话为 `mmrdr-v1`，训练入口提交为 `77a7a0b`，评估子模块为 `5d223f4`。5 项任务各用一张 RTX 4090，分别对应 GPU 2 至 6 上的 OCT 分级、CFP 分级、UWF 分级、CFP 病灶、UWF 病灶。使用现有 uv 锁定环境、512×512 输入、batch 16、单种子 0、100 轮，按验证集宏 F1 选择最佳检查点。可直接读取结果文件，无需连接 tmux。
+
+```bash
+cat outputs/mmrdr/mmrdr-v1/REPORT.md
+tmux list-windows -t mmrdr-v1
+tail -n 3 outputs/mmrdr/mmrdr-v1/*/run.log
+```
+
+`report` 窗口每分钟更新一次 `REPORT.md` 和 `comparison.csv`，收到 5 个任务的退出状态后结束。训练子进程的 `run.log` 包含逐批次进度。上游验证输出也使用 Test Metrics 字样，报告只在成功完成 100 轮后读取独立的 `metrics_test.csv`。每个任务目录下有参数、三份划分 CSV 和按验证集保存的 `{grade,lesion}/task/checkpoint-best-f1.pth`。失败时查看根目录对应的 `.exit` 和 `.console.log`。关闭 SSH 不影响已分离的 tmux 会话。主机重启、会话终止或系统清理进程时不会自动重启。
+
+依据 [MMRDR 论文表 3](https://www.nature.com/articles/s41597-026-07005-9/tables/3) 的 RETFound 行比较准确率与 F1。分级准确率为正确图像占比，病灶准确率为 7 个标签准确率的均值。差值以百分点报告。当前配置未复现其他模型。除了 v1 的清理和本地验证划分，另有一处差异。已核对 [Figshare v2](https://doi.org/10.6084/m9.figshare.29423747.v2) 本地压缩包中的 OCT.csv 与实验输入字节一致，等级 0、1、2 数量为 1006、220、1712，[论文表 2](https://www.nature.com/articles/s41597-026-07005-9/tables/2) 为 1017、280、1641。保留发布文件标签。
+
+仅在另起一次实验时执行 `bash benchmarks/mmrdr/launch_paper.sh 新的英文会话名`。启动器会检查 GPU 2 至 6、清理版 CSV 和输出目录。需要重新生成报告时可单次运行 `benchmarks/mmrdr/.venv/bin/python benchmarks/mmrdr/paper_report.py outputs/mmrdr/mmrdr-v1`。
 
 ## 新增 benchmark 时如何维护
 

@@ -27,5 +27,6 @@ for i in "${!jobs[@]}"; do
         tmux new-window -d -t "$session:" -n "$key" -c "$PWD" "${cmd[@]}"
     fi
 done
+tmux new-window -d -t "$session:" -n report -c "$PWD" benchmarks/mmrdr/.venv/bin/python -B benchmarks/mmrdr/paper_report.py "$root" --watch
 tmux list-windows -t "$session"
 echo "$root"
