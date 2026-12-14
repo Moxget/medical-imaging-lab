@@ -1,0 +1,65 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "DSCNet: 查看 2D 模型（224×224）",
+            "type": "debugpy",
+            "request": "launch",
+            "python": "${workspaceFolder}/DSCNet/.venv/bin/python",
+            "program": "${workspaceFolder}/DSCNet/scripts/debug_2d.py",
+            "args": [
+                "--mode",
+                "inspect",
+                "--pause"
+            ],
+            "cwd": "${workspaceFolder}/DSCNet",
+            "env": {
+                "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
+                "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                "PYTHONUNBUFFERED": "1"
+            },
+            "console": "integratedTerminal",
+            "justMyCode": false
+        },
+        {
+            "name": "DSCNet: 2D 训练与推理小规模验证",
+            "type": "debugpy",
+            "request": "launch",
+            "python": "${workspaceFolder}/DSCNet/.venv/bin/python",
+            "program": "${workspaceFolder}/DSCNet/scripts/debug_2d.py",
+            "args": [
+                "--mode",
+                "smoke"
+            ],
+            "cwd": "${workspaceFolder}/DSCNet",
+            "env": {
+                "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
+                "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                "PYTHONUNBUFFERED": "1"
+            },
+            "console": "integratedTerminal",
+            "justMyCode": false
+        },
+        {
+            "name": "DSCNet: 原始 2D 训练入口（自备数据）",
+            "type": "debugpy",
+            "request": "launch",
+            "python": "${workspaceFolder}/DSCNet/.venv/bin/python",
+            "program": "${workspaceFolder}/DSCNet/DSCNet_2D_opensource/Code/DRIVE/DSCNet/S0_Main.py",
+            "args": [
+                "--implementation",
+                "pro",
+                "--device",
+                "cpu"
+            ],
+            "cwd": "${workspaceFolder}/DSCNet",
+            "env": {
+                "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
+                "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                "PYTHONUNBUFFERED": "1"
+            },
+            "console": "integratedTerminal",
+            "justMyCode": false
+        }
+    ]
+}

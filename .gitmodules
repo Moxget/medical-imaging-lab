@@ -1,0 +1,11 @@
+[submodule "DSCNet"]
+	path = DSCNet
+	url = https://github.com/Moxget/DSCNet.git
+	branch = research
+[submodule "Ultra"]
+	path = Ultra
+	url = https://github.com/Moxget/Ultra.git
+	branch = research
+[submodule "MMRDR_Evaluation"]
+	path = MMRDR_Evaluation
+	url = https://github.com/Vladimirovich2019/MMRDR_Evaluation.git

@@ -1,0 +1,11 @@
+{
+    "folders": [
+        {
+            "name": "Ultra",
+            "path": "Ultra"
+        }
+    ],
+    "settings": {
+        "python.defaultInterpreterPath": "${workspaceFolder:Ultra}/.venv/bin/python"
+    }
+}

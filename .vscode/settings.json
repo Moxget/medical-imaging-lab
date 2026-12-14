@@ -1,0 +1,27 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/DSCNet/.venv/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "python.analysis.extraPaths": [
+        "${workspaceFolder}/Ultra",
+        "${workspaceFolder}/DSCNet/DSCNet_2D_opensource/Code/DRIVE",
+        "${workspaceFolder}/DSCNet/DSCNet_2D_opensource/Code/DRIVE/DSCNet"
+    ],
+    "python-envs.defaultPackageManager": "ms-python.python:uv",
+    "python-envs.pythonProjects": [
+        {
+            "path": "Ultra",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:uv"
+        },
+        {
+            "path": "DSCNet",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:uv"
+        }
+    ],
+    "terminal.integrated.env.osx": {
+        "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
+        "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+        "PYTHONUNBUFFERED": "1"
+    }
+}

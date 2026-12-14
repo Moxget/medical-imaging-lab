@@ -1,0 +1,248 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Ultra: 检查环境",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "pip",
+                "check",
+                "--python",
+                "${workspaceFolder}/Ultra/.venv/bin/python"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/Ultra",
+                "env": {
+                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_compile": "false",
+                    "nnUNet_n_proc_DA": "0",
+                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Ultra: 转换 LES-AV",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "run",
+                "--no-sync",
+                "python",
+                "scripts/convert_les_av.py"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/Ultra",
+                "env": {
+                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_compile": "false",
+                    "nnUNet_n_proc_DA": "0",
+                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Ultra: 预处理 LES-AV 888",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "run",
+                "--no-sync",
+                "nnUNetv2_plan_and_preprocess",
+                "-d",
+                "888",
+                "-c",
+                "2d",
+                "-npfp",
+                "2",
+                "-np",
+                "2",
+                "--verify_dataset_integrity"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/Ultra",
+                "env": {
+                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_compile": "false",
+                    "nnUNet_n_proc_DA": "0",
+                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Ultra: 小规模验证",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "run",
+                "--no-sync",
+                "python",
+                "scripts/smoke_test.py"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/Ultra",
+                "env": {
+                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_compile": "false",
+                    "nnUNet_n_proc_DA": "0",
+                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Ultra: 导出 TensorBoard 模型图",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "run",
+                "--no-sync",
+                "python",
+                "scripts/export_tensorboard_graph.py"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/Ultra",
+                "env": {
+                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_compile": "false",
+                    "nnUNet_n_proc_DA": "0",
+                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Ultra: 启动 TensorBoard",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "run",
+                "--no-sync",
+                "tensorboard",
+                "--logdir",
+                "data/tensorboard",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "6006",
+                "--load_fast=false"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/Ultra",
+                "env": {
+                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_compile": "false",
+                    "nnUNet_n_proc_DA": "0",
+                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "DSCNet: uv 同步环境",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "sync",
+                "--locked"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/DSCNet",
+                "env": {
+                    "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                    "PYTHONUNBUFFERED": "1"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "DSCNet: 检查依赖",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "pip",
+                "check",
+                "--python",
+                "${workspaceFolder}/DSCNet/.venv/bin/python"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/DSCNet",
+                "env": {
+                    "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                    "PYTHONUNBUFFERED": "1"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "DSCNet: 运行 2D 回归检查",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "run",
+                "--no-sync",
+                "python",
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                "tests",
+                "-v"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/DSCNet",
+                "env": {
+                    "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                    "PYTHONUNBUFFERED": "1"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "DSCNet: 运行 2D 小规模验证",
+            "type": "process",
+            "command": "uv",
+            "args": [
+                "run",
+                "--no-sync",
+                "python",
+                "scripts/debug_2d.py",
+                "--mode",
+                "smoke"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/DSCNet",
+                "env": {
+                    "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                    "PYTHONUNBUFFERED": "1"
+                }
+            },
+            "problemMatcher": []
+        }
+    ]
+}

@@ -1,0 +1,11 @@
+{
+    "folders": [
+        {
+            "name": "DSCNet",
+            "path": "DSCNet"
+        }
+    ],
+    "settings": {
+        "python.defaultInterpreterPath": "${workspaceFolder:DSCNet}/.venv/bin/python"
+    }
+}
