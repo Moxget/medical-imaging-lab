@@ -1,18 +1,19 @@
 # 医学影像研究工作区
 
-本仓库用 Git 子模块记录三个项目的确切版本。主分支 `main` 管理工作区说明、VS Code 配置和子模块指针。实验代码在对应子仓库中独立提交。
+本仓库用 Git 子模块记录四个项目的确切版本。主分支 `main` 管理工作区说明、VS Code 配置、子模块指针和本地评估入口。详见 [Benchmark 运行与维护指南](benchmarks/README.md)。
 
 | 目录 | 用途 | 日常开发分支 | 原始来源 |
 | --- | --- | --- | --- |
 | [DSCNet](https://github.com/Moxget/DSCNet) | 2D 血管分割、滑窗推理和回归测试 | `research` | [YaoleiQi/DSCNet](https://github.com/YaoleiQi/DSCNet) · `main` |
 | [Ultra](https://github.com/Moxget/Ultra) | 视网膜动静脉分割、LES-AV 预处理和小规模验证 | `research` | [iMED-Lab/Ultra](https://github.com/iMED-Lab/Ultra) · `master` |
 | [MMRDR_Evaluation](https://github.com/Vladimirovich2019/MMRDR_Evaluation) | 多模态眼底评估代码 | 只读引用 | 原作者的公开仓库 |
+| [RETFound](https://github.com/rmaphoh/RETFound) | 视网膜基础模型及独立分类基线 | 只读引用 | 原作者的公开仓库 |
 
 DSCNet 和 Ultra 是保留上游提交历史的私有独立仓库。保留原作者的 LICENSE 和引用信息。小规模验证仅检查流程能否运行，尚不能用来报告论文复现指标。
 
 ## 日常提交
 
-以下命令都在 `src` 根目录执行。以修改 Ultra 为例，先检查实际改动，按需替换文件名和提交说明。每一步成功后再继续。
+以下命令都在主仓库根目录执行。以修改 Ultra 为例，先检查实际改动，按需替换文件名和提交说明。每一步成功后再继续。
 
 ```bash
 git status
@@ -45,7 +46,7 @@ git push --recurse-submodules=check origin main
 
 ## 换电脑与同步
 
-新电脑需要三个私有仓库的读取权限。先配置 Git 的 GitHub 登录，例如用 GitHub CLI 执行 `gh auth login` 并选择 HTTPS，按提示允许 Git 使用凭据。然后在一个没有同名目录的位置执行以下命令。
+完整工作区需要主仓库和两个私有子仓库的读取权限。先配置 Git 的 GitHub 登录，例如用 GitHub CLI 执行 `gh auth login` 并选择 HTTPS，按提示允许 Git 使用凭据。然后在一个没有同名目录的位置执行以下命令。
 
 ```bash
 git clone --recurse-submodules https://github.com/Moxget/medical-imaging-lab.git src
@@ -73,7 +74,7 @@ git -C Ultra pull --ff-only origin research
 
 ## 环境与数据
 
-两个项目分别维护 `pyproject.toml`、`uv.lock` 和独立的 Python 环境。安装 uv 后可以从根目录执行以下命令。
+DSCNet 和 Ultra 分别维护 `pyproject.toml`、`uv.lock` 和独立的 Python 环境。安装 uv 后可以从根目录执行以下命令。
 
 ```bash
 (cd DSCNet && uv sync --locked && uv run --no-sync python -m unittest discover -s tests -v)

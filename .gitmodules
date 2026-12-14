@@ -9,3 +9,6 @@
 [submodule "MMRDR_Evaluation"]
 	path = MMRDR_Evaluation
 	url = https://github.com/Vladimirovich2019/MMRDR_Evaluation.git
+[submodule "RETFound"]
+	path = RETFound
+	url = https://github.com/rmaphoh/RETFound.git

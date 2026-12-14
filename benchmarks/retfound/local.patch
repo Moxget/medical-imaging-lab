@@ -1,0 +1,382 @@
+--- a/engine_finetune.py
++++ b/engine_finetune.py
+@@ -50,6 +50,8 @@
+         with torch.cuda.amp.autocast():
+             outputs = model(samples)
+             loss = criterion(outputs, targets)
++        if not torch.isfinite(loss):
++            raise FloatingPointError(f"Non-finite training loss at epoch={epoch}, step={data_iter_step}")
+         loss_value = loss.item()
+         loss /= accum_iter
+
+@@ -83,66 +85,82 @@
+
+ @torch.no_grad()
+ def evaluate(data_loader, model, device, args, epoch, mode, num_class, log_writer):
+-    """Evaluate the model."""
++    """Full sequential evaluation on every rank; rank zero alone writes artifacts."""
++    from pathlib import Path
++    from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
++    if not isinstance(data_loader.sampler, torch.utils.data.SequentialSampler):
++        raise ValueError("Evaluation requires a full SequentialSampler to keep predictions aligned")
+     criterion = nn.CrossEntropyLoss()
+     metric_logger = misc.MetricLogger(delimiter="  ")
+-    os.makedirs(os.path.join(args.output_dir, args.task), exist_ok=True)
+-
+     model.eval()
+-    true_onehot, pred_onehot, true_labels, pred_labels, pred_softmax = [], [], [], [], []
+-
+-    for batch in metric_logger.log_every(data_loader, 10, f'{mode}:'):
+-        images, target = batch[0].to(device, non_blocking=True), batch[-1].to(device, non_blocking=True)
+-        target_onehot = F.one_hot(target.to(torch.int64), num_classes=num_class)
+-
++    true_labels, pred_softmax = [], []
++    for images, target in metric_logger.log_every(data_loader, 10, f"{mode}:"):
++        images, target = images.to(device, non_blocking=True), target.to(device, non_blocking=True)
+         with torch.cuda.amp.autocast():
+             output = model(images)
+             loss = criterion(output, target)
+-        output_ = nn.Softmax(dim=1)(output)
+-        output_label = output_.argmax(dim=1)
+-        output_onehot = F.one_hot(output_label.to(torch.int64), num_classes=num_class)
+-
+-        metric_logger.update(loss=loss.item())
+-        true_onehot.extend(target_onehot.cpu().numpy())
+-        pred_onehot.extend(output_onehot.detach().cpu().numpy())
+-        true_labels.extend(target.cpu().numpy())
+-        pred_labels.extend(output_label.detach().cpu().numpy())
+-        pred_softmax.extend(output_.detach().cpu().numpy())
+-
+-    accuracy = accuracy_score(true_labels, pred_labels)
+-    hamming = hamming_loss(true_onehot, pred_onehot)
+-    jaccard = jaccard_score(true_onehot, pred_onehot, average='macro')
+-    average_precision = average_precision_score(true_onehot, pred_softmax, average='macro')
+-    kappa = cohen_kappa_score(true_labels, pred_labels)
+-    f1 = f1_score(true_onehot, pred_onehot, zero_division=0, average='macro')
+-    roc_auc = roc_auc_score(true_onehot, pred_softmax, multi_class='ovr', average='macro')
+-    precision = precision_score(true_onehot, pred_onehot, zero_division=0, average='macro')
+-    recall = recall_score(true_onehot, pred_onehot, zero_division=0, average='macro')
+-
+-    score = (f1 + roc_auc + kappa) / 3
++        if output.ndim != 2 or output.shape[1] != num_class or not torch.isfinite(output).all():
++            raise FloatingPointError(f"Invalid classification logits: {tuple(output.shape)}")
++        metric_logger.meters['loss'].update(loss.item(), n=target.numel())
++        true_labels.extend(target.cpu().tolist())
++        pred_softmax.extend(output.float().softmax(dim=1).cpu().tolist())
++    y = np.asarray(true_labels, dtype=int)
++    probs = np.asarray(pred_softmax, dtype=float)
++    pred = probs.argmax(axis=1)
++    onehot = np.eye(num_class)[y]
++    predhot = np.eye(num_class)[pred]
++    # Preserve upstream macro one-vs-rest AUROC and composite selection criterion.
++    aucs = [roc_auc_score(onehot[:, c], probs[:, c]) if len(np.unique(onehot[:, c])) == 2 else np.nan for c in range(num_class)]
++    auc = float(np.mean(aucs))
++    metrics = {
++        'loss': metric_logger.meters['loss'].global_avg,
++        'accuracy': accuracy_score(y, pred),
++        'f1': f1_score(onehot, predhot, average='macro', zero_division=0),
++        'roc_auc': auc,
++        'hamming': hamming_loss(onehot, predhot),
++        'jaccard': jaccard_score(onehot, predhot, average='macro', zero_division=0),
++        'precision': precision_score(onehot, predhot, average='macro', zero_division=0),
++        'recall': recall_score(onehot, predhot, average='macro', zero_division=0),
++        'average_precision': average_precision_score(onehot, probs, average='macro'),
++        'kappa': cohen_kappa_score(y, pred),
++        'quadratic_kappa': cohen_kappa_score(y, pred, weights='quadratic'),
++    }
++    if getattr(args, 'clinical_positive_from', None) is not None:
++        first = args.clinical_positive_from
++        clinical_y = (y >= first).astype(int)
++        metrics['clinical_auroc'] = float(roc_auc_score(clinical_y, probs[:, first:].sum(1))) if len(np.unique(clinical_y)) == 2 else float('nan')
++    score = (metrics['f1'] + metrics['roc_auc'] + metrics['kappa']) / 3
++    metrics['score'] = score
++    if mode == 'val' and not np.isfinite(score):
++        raise ValueError("Validation selection score undefined: check class coverage")
++    print(f"{mode} epoch={epoch} n={len(y)}: {metrics}")
+     if log_writer:
+-        for metric_name, value in zip(['accuracy', 'f1', 'roc_auc', 'hamming', 'jaccard', 'precision', 'recall', 'average_precision', 'kappa', 'score'],
+-                                       [accuracy, f1, roc_auc, hamming, jaccard, precision, recall, average_precision, kappa, score]):
+-            log_writer.add_scalar(f'perf/{metric_name}', value, epoch)
+-
+-    print(f'val loss: {metric_logger.meters["loss"].global_avg}')
+-    print(f'Accuracy: {accuracy:.4f}, F1 Score: {f1:.4f}, ROC AUC: {roc_auc:.4f}, Hamming Loss: {hamming:.4f},\n'
+-          f' Jaccard Score: {jaccard:.4f}, Precision: {precision:.4f}, Recall: {recall:.4f},\n'
+-          f' Average Precision: {average_precision:.4f}, Kappa: {kappa:.4f}, Score: {score:.4f}')
+-
+-    metric_logger.synchronize_between_processes()
+-
+-    results_path = os.path.join(args.output_dir, args.task, f'metrics_{mode}.csv')
+-    file_exists = os.path.isfile(results_path)
+-    with open(results_path, 'a', newline='', encoding='utf8') as cfa:
+-        wf = csv.writer(cfa)
+-        if not file_exists:
+-            wf.writerow(['val_loss', 'accuracy', 'f1', 'roc_auc', 'hamming', 'jaccard', 'precision', 'recall', 'average_precision', 'kappa'])
+-        wf.writerow([metric_logger.meters["loss"].global_avg, accuracy, f1, roc_auc, hamming, jaccard, precision, recall, average_precision, kappa])
+-
+-    if mode == 'test':
+-        cm = ConfusionMatrix(actual_vector=true_labels, predict_vector=pred_labels)
+-        cm.plot(cmap=plt.cm.Blues, number_label=True, normalized=True, plot_lib="matplotlib")
+-        plt.savefig(os.path.join(args.output_dir, args.task, 'confusion_matrix_test.jpg'), dpi=600, bbox_inches='tight')
+-
+-    return {k: meter.global_avg for k, meter in metric_logger.meters.items()}, score
++        for key, value in metrics.items():
++            log_writer.add_scalar(f"perf/{key}", value, epoch)
++    if misc.is_main_process():
++        outdir = Path(args.output_dir) / args.task
++        outdir.mkdir(parents=True, exist_ok=True)
++        row = {'epoch': epoch, 'n_samples': len(y), **metrics}
++        result = outdir / f'metrics_{mode}.csv'
++        exists = result.exists()
++        with result.open('a', newline='') as f:
++            writer = csv.DictWriter(f, fieldnames=row.keys())
++            if not exists: writer.writeheader()
++            writer.writerow(row)
++        # Stable sample IDs and full probabilities allow independent metric recomputation.
++        samples = data_loader.dataset.samples
++        if len(samples) != len(y): raise ValueError('Prediction count does not match sample list')
++        target = outdir / f'predictions_{mode}_epoch_{epoch:03d}.csv'
++        with target.open('w', newline='') as f:
++            writer = csv.writer(f)
++            writer.writerow(['sample_id', 'image_path', 'label', 'prediction'] + [f'prob_{i}' for i in range(num_class)])
++            for (path, label), truth, predicted, prob in zip(samples, y, pred, probs):
++                if label != truth: raise ValueError('Sample order and labels disagree')
++                writer.writerow([str(Path(path).relative_to(args.data_path)), path, int(truth), int(predicted), *prob])
++        if mode == 'test':
++            cm = confusion_matrix(y, pred, labels=list(range(num_class)))
++            np.savetxt(outdir / 'confusion_matrix_test.csv', cm, fmt='%d', delimiter=',')
++            fig, ax = plt.subplots(figsize=(7, 6))
++            ConfusionMatrixDisplay(cm, display_labels=data_loader.dataset.classes).plot(ax=ax, xticks_rotation=45, colorbar=False)
++            fig.tight_layout(); fig.savefig(outdir / 'confusion_matrix_test.png', dpi=180); plt.close(fig)
++    return metrics, score
+--- a/main_finetune.py
++++ b/main_finetune.py
+@@ -1,3 +1,4 @@
++import random
+ #!/usr/bin/env python3
+
+ # =========================
+@@ -31,7 +32,7 @@
+ # =========================
+ faulthandler.enable()
+ warnings.simplefilter(action="ignore", category=FutureWarning)
+-
++torch.serialization.add_safe_globals([argparse.Namespace])
+
+ def get_args_parser():
+     parser = argparse.ArgumentParser(
+@@ -109,6 +110,14 @@
+         help="If set, subsample training data in a class-stratified manner (requires support in build_dataset)."
+     )
+
++    parser.add_argument("--patience", type=int, default=0, help="0 disables early stopping")
++    parser.add_argument("--min_epochs", type=int, default=20)
++    parser.add_argument("--min_delta", type=float, default=0.001)
++    parser.add_argument("--selection_metric", choices=["score", "roc_auc", "clinical_auroc"], default="score")
++    parser.add_argument("--clinical_positive_from", type=int, default=None)
++
++    parser.add_argument("--class_balanced_loss", action="store_true", default=False)
++
+     # ---- Runtime
+     parser.add_argument("--device", default="cuda")
+     parser.add_argument("--seed", default=0, type=int)
+@@ -142,7 +151,7 @@
+     # ---- Optionally load args from resume (when training)
+     if args.resume and not args.eval:
+         resume_path = args.resume
+-        checkpoint = torch.load(args.resume, map_location="cpu")
++        checkpoint = torch.load(args.resume, map_location="cpu", weights_only=True)
+         print(f"Load checkpoint (args) from: {args.resume}")
+         args = checkpoint["args"]
+         args.resume = resume_path
+@@ -159,6 +168,7 @@
+     seed = args.seed + misc.get_rank()
+     torch.manual_seed(seed)
+     np.random.seed(seed)
++    random.seed(seed)
+     cudnn.benchmark = True
+
+     # ---- Build model
+@@ -180,13 +190,17 @@
+     if args.finetune and not args.eval:
+         print(f"Preparing to load pre-trained weights: {args.finetune}")
+
+-        if args.model in ["Dinov3", "Dinov2"]:
+-            checkpoint_path = args.finetune  # local path
++        if os.path.isfile(args.finetune):
++            checkpoint_path = args.finetune
++        elif args.model in ["Dinov3", "Dinov2"]:
++            raise FileNotFoundError(args.finetune)
+         elif args.model in ["RETFound_dinov2", "RETFound_mae"]:
+             print(f"Downloading pre-trained weights from Hugging Face Hub: {args.finetune}")
+             checkpoint_path = hf_hub_download(
+                 repo_id=f"YukunZhou/{args.finetune}",
+                 filename=f"{args.finetune}.pth",
++                local_dir=str(Path(__file__).resolve().parent / "weights" / args.finetune),
++                cache_dir=str(Path(__file__).resolve().parent / "cache" / "huggingface" / "hub"),
+             )
+         else:
+             raise ValueError(
+@@ -194,7 +208,9 @@
+                 f"Expected one of: Dinov3, Dinov2, RETFound_dinov2, RETFound_mae"
+             )
+
+-        checkpoint = torch.load(checkpoint_path, map_location="cpu")
++        # checkpoint = torch.load(checkpoint_path, map_location="cpu")
++        checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
++
+         print(f"Loaded pre-trained checkpoint from: {checkpoint_path}")
+
+         if args.model in ["Dinov3", "Dinov2"]:
+@@ -220,7 +236,13 @@
+         interpolate_pos_embed(model, checkpoint_model)
+
+         # -- Load backbone weights (non-strict)
+-        _ = model.load_state_dict(checkpoint_model, strict=False)
++        load_result = model.load_state_dict(checkpoint_model, strict=False)
++        print(f"Pretrained missing keys: {load_result.missing_keys}")
++        print(f"Pretrained unexpected keys: {load_result.unexpected_keys}")
++        allowed_missing = {"head.weight", "head.bias", "fc_norm.weight", "fc_norm.bias"}
++        if set(load_result.missing_keys) - allowed_missing:
++            raise RuntimeError("Pretrained backbone has unexpected missing keys")
++        del checkpoint_model, checkpoint
+
+         # -- Re-init head
+         if hasattr(model, "head") and hasattr(model.head, "weight"):
+@@ -230,6 +252,21 @@
+     dataset_train = build_dataset(is_train="train", args=args)
+     dataset_val   = build_dataset(is_train="val",   args=args)
+     dataset_test  = build_dataset(is_train="test",  args=args)
++
++    mappings = [getattr(d, "class_to_idx", getattr(getattr(d, "dataset", None), "class_to_idx", None)) for d in (dataset_train, dataset_val, dataset_test)]
++    if any(m != mappings[0] for m in mappings[1:]) or len(mappings[0]) != args.nb_classes:
++        raise ValueError(f"Inconsistent class mappings: {mappings}")
++    print(f"Class mapping: {mappings[0]}")
++    if args.dist_eval:
++        raise ValueError("Sharded evaluation is disabled: use full sequential evaluation on each rank.")
++
++    if args.class_balanced_loss:
++        counts = np.bincount(np.asarray(dataset_train.targets), minlength=args.nb_classes)
++        if np.any(counts == 0):
++            raise ValueError("Class-balanced CE requires each training class")
++        weights = len(dataset_train) / (args.nb_classes * counts)
++        criterion = torch.nn.CrossEntropyLoss(weight=torch.as_tensor(weights, dtype=torch.float32, device=device))
++        print(f"Training-only class weights: {weights.tolist()}")
+
+     num_tasks   = misc.get_world_size()
+     global_rank = misc.get_rank()
+@@ -298,7 +335,7 @@
+
+     # ---- Eval-only: resume weights
+     if args.resume and args.eval:
+-        checkpoint = torch.load(args.resume, map_location="cpu")
++        checkpoint = torch.load(args.resume, map_location="cpu", weights_only=True)
+         print(f"Load checkpoint for eval from: {args.resume}")
+         model.load_state_dict(checkpoint["model"])
+
+@@ -377,8 +414,11 @@
+     # =========================
+     print(f"Start training for {args.epochs} epochs")
+     start_time = time.time()
+-    max_score = 0.0
++    max_score = -float("inf")
+     best_epoch = 0
++    patience_anchor = -float("inf")
++    stale_epochs = 0
++    stop_reason = "max_epochs"
+
+     for epoch in range(args.start_epoch, args.epochs):
+         if args.distributed:
+@@ -395,6 +435,14 @@
+             data_loader_val, model, device, args, epoch, mode="val",
+             num_class=args.nb_classes, log_writer=log_writer
+         )
++
++        val_score = val_stats.get(args.selection_metric, val_score)
++        if not np.isfinite(val_score):
++            raise ValueError(f"Undefined selection metric: {args.selection_metric}")
++        if val_score > patience_anchor + args.min_delta:
++            patience_anchor, stale_epochs = val_score, 0
++        else:
++            stale_epochs += 1
+
+         if max_score < val_score:
+             max_score = val_score
+@@ -411,18 +459,29 @@
+             log_writer.flush()
+
+         log_stats = {**{f"train_{k}": v for k, v in train_stats.items()},
++                     **{f"val_{k}": v for k, v in val_stats.items()},
+                      "epoch": epoch,
+                      "n_parameters": n_parameters}
+
+         if args.output_dir and misc.is_main_process():
+             with open(os.path.join(args.output_dir, args.task, "log.txt"), "a", encoding="utf-8") as f:
+                 f.write(json.dumps(log_stats) + "\n")
++        if args.patience and epoch + 1 >= args.min_epochs and stale_epochs >= args.patience:
++            stop_reason = "validation_plateau"
++            print(f"Early stopping: {epoch+1} epochs, stale={stale_epochs}, best={best_epoch+1}")
++            break
++
++    if misc.is_main_process():
++        Path(args.output_dir, args.task, "stopping.json").write_text(json.dumps({"reason": stop_reason, "completed_epochs": epoch+1, "max_epochs": args.epochs, "best_epoch": best_epoch, "patience": args.patience, "min_delta": args.min_delta, "selection_metric": args.selection_metric}, indent=2))
+
+     # =========================
+     # Final Test (Best Ckpt)
+     # =========================
++    if args.distributed:
++        torch.distributed.barrier()
+     ckpt_path = os.path.join(args.output_dir, args.task, "checkpoint-best.pth")
+-    checkpoint = torch.load(ckpt_path, map_location="cpu")
++    # checkpoint = torch.load(ckpt_path, map_location="cpu")
++    checkpoint = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+     model_without_ddp.load_state_dict(checkpoint["model"], strict=False)
+     model.to(device)
+     print(f"Test with the best model, epoch = {checkpoint.get('epoch', -1)}:")
+@@ -437,6 +496,7 @@
+
+
+ if __name__ == "__main__":
++
+     args = get_args_parser()
+     args = args.parse_args()
+
+--- a/models_vit.py
++++ b/models_vit.py
+@@ -35,13 +35,18 @@
+             x = blk(x)
+
+         if self.global_pool:
+-            x = x[:, 1:, :].mean(dim=1,keepdim=True)  # global pool without cls token
++            x = x[:, 1:, :].mean(dim=1)  # global pool without cls token
+             outcome = self.fc_norm(x)
+         else:
+             x = self.norm(x)
+             outcome = x[:, 0]
+
+         return outcome
++
++    def forward_head(self, x, pre_logits=False):
++        # The representation is already pooled/normalized by forward_features.
++        x = self.head_drop(x)
++        return x if pre_logits else self.head(x)
+
+
+ def RETFound_mae(**kwargs):
+@@ -68,7 +73,7 @@
+
+     model = timm.create_model(
+         arch,
+-        pretrained=True,
++        pretrained=False,
+         img_size=224,
+         **kwargs
+     )
+@@ -79,7 +84,7 @@
+ def RETFound_dinov2(args, **kwargs):
+     model = timm.create_model(
+         'vit_large_patch14_dinov2.lvd142m',
+-        pretrained=True,
++        pretrained=False,
+         img_size=224,
+         **kwargs
+     )
