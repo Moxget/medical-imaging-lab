@@ -1,5 +1,7 @@
 # Benchmark 运行与维护指南
 
+MMRDR 全量实验的[实时结果、后台队列和复现入口](mmrdr/README.md)单独维护。
+
 所有命令从 `medical-imaging-lab` 根目录执行。先按任务选入口。
 
 | 任务 | 使用的源码 | 本地入口 |
