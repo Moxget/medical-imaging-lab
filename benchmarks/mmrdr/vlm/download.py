@@ -71,6 +71,9 @@ def fetch(repo, item):
 
 def snapshot(repo):
     name = repo.split("/")[1]
+    if (ROOT / name / "DOWNLOAD_PAUSED").is_file():
+        log("paused", repo)
+        return
     manifest = ROOT / (name + ".json")
     if not manifest.exists():
         url = f"https://huggingface.co/api/models/{repo}/revision/{REVISIONS[repo]}?blobs=true"

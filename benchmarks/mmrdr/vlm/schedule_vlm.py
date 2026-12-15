@@ -79,6 +79,8 @@ def report(active, counts):
                 except FileNotFoundError:
                     pass
         state = "下载中" if (ROOT / "download.log").stat().st_mtime > time.time()-3600 else "下载待核查"
+        if (dest / "DOWNLOAD_PAUSED").is_file():
+            state = "下载已暂停"
         if (dest / "VERIFIED").exists():
             state = "等待空闲显卡"
         if active == name:

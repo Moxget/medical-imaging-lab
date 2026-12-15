@@ -53,7 +53,7 @@ bash benchmarks/mmrdr/launch_vlm.sh
 - [finetune_job.sh](finetune_job.sh) 直接运行 [RETFound/scripts](../../MMRDR_Evaluation/RETFound/scripts) 下对应的作者脚本。每个任务的 `run.log` 记录源码提交、命令、权重和环境校验结果。最终指标位于 `{resnet,vit}/任务/output_dir/实验名/task/metrics_test.csv`，重载验证宏 F1 最优检查点后生成。
 - [probe_job.sh](probe_job.sh) 在独立工作目录执行 [KeepFIT/scripts](../../MMRDR_Evaluation/KeepFIT/scripts) 下的作者脚本，保留原参数。每个成功的子任务将结果重命名为 `grade.npy` 或对应病灶名，存放在 `{keepfit,flair}/模态/`。核对每个样本的标签和顺序后，分级计算整体准确率和宏 F1，病灶取 7 项准确率均值和七个阳性类别的宏 F1。
 - [prepare_vlm.py](prepare_vlm.py) 在临时副本中替换作者模板的路径，生成 `vlm/data_lf`。`multi_modal.json` 包含训练和验证部分，5 个独立测试文件合计 10,206 个任务样本。推理只读取测试文件中的图片和问题作为模型输入。
-- [下载器](vlm/download.py) 固定三个官方 Hugging Face 仓库提交，校验 LFS 文件的 SHA-256 和普通 Git 文件的对象哈希。分片以 `.partial` 暂存。`VERIFIED` 表示整套权重可用。网络中断重试期间以大模型报告中的已下载字节为准。
+- [下载器](vlm/download.py) 固定三个官方 Hugging Face 仓库提交，校验 LFS 文件的 SHA-256 和普通 Git 文件的对象哈希。分片以 `.partial` 暂存。`VERIFIED` 表示整套权重可用。网络中断重试期间以大模型报告中的已下载字节为准。单个模型目录中存在 `DOWNLOAD_PAUSED` 时，启动下载会跳过该模型。要恢复时将对应标记改名，再执行 `bash benchmarks/mmrdr/launch_vlm.sh`。
 - [调度程序](vlm/schedule_vlm.py) 按 GPU 空闲情况串行运行三个模型。38B 和 34B 各需 4 卡，78B 需 8 卡。使用 BF16 单样本分层推理。InternVL3 使用 Transformers 原生处理器、贪心生成和 512 个新 token 上限。HuatuoGPT-Vision 复用本机 `/data/lr/inspiration/M3CoTBench/inference/models/medical_models/HuatuoGPT-Vision` 的代码，在临时副本中使用 SDPA 和主检查点的视觉权重，保留其生成设置。这里的多卡推理和原 WebUI、逐卡复制方式存在实现差异。未安排 InternVL3-38B 的 LoRA 微调。
 - 大模型输出位于 `vlm/模型名/` 下的 JSONL、`run.log` 和 `scores.json`。使用作者的 [compute_from_jsonl.py](../../MMRDR_Evaluation/compute_from_jsonl.py)，病灶准确率要求全部标签完全匹配。若分级输出无法匹配类别则标明待核查。推理异常后先排查日志，归档失败的 `exit.code` 后可从已写入的完整样本继续。
 
