@@ -4,6 +4,10 @@ cd "$(dirname "$0")/../.."
 key=$1
 gpu=$2
 exec >> "outputs/mmrdr/baselines-v1/$key.queue.log" 2>&1
+# Parse both jobs from one snapshot. Bash otherwise resumes at a stale
+# byte offset if the script is rewritten while the trainer is running.
+job=benchmarks/mmrdr/finetune_job.sh
+source_text=$(cat "$job")
 for model in resnet vit; do
     if [[ $model == vit ]]; then
         echo "Waiting for verified timm weights"
@@ -14,5 +18,5 @@ for model in resnet vit; do
     fi
     date -u
     echo "Starting $model $key"
-    bash benchmarks/mmrdr/finetune_job.sh "$model" "$key" "$gpu" || echo "$model $key exit $?"
+    bash -c "$source_text" "$job" "$model" "$key" "$gpu" || echo "$model $key exit $?"
 done

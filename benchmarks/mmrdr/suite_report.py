@@ -47,6 +47,15 @@ def probe_metrics(folder, labels, rows):
     return float(np.mean(truth == pred)), f1_score(truth, pred, average="macro", zero_division=0)
 
 
+RETESTED = "已完成（复测通过）"
+WRAPPER_ERROR = "benchmarks/mmrdr/finetune_job.sh: line 50: --frozen: command not found"
+
+
+def test_metrics(path):
+    row, = list(csv.DictReader(path.read_text().splitlines()))
+    return float(row["acc_avg"]), float(row["f1_macro"])
+
+
 def inspect(model, key, n):
     mod, target = key.split("_")
     if model == "retfound":
@@ -79,10 +88,19 @@ def inspect(model, key, n):
         progress = f"{count}/100"
         if count == 100:
             state = "测试中"
-        if code == "0" and count == 100 and "Evaluation results:" in read(log):
-            test_rows(mod, n)
-            row, = list(csv.DictReader(read(task / "metrics_test.csv").splitlines()))
-            return "已完成", progress, float(row["acc_avg"]), float(row["f1_macro"])
+        if code and count == 100:
+            text = read(log)
+            retest = folder / "retest/metrics_test.csv"
+            recover = (model == "resnet" and code == "127" and retest.is_file()
+                       and text.rstrip().endswith(WRAPPER_ERROR))
+            if (code == "0" or recover) and "Evaluation results:" in text:
+                test_rows(mod, n)
+                metrics = test_metrics(task / "metrics_test.csv")
+                if code == "0":
+                    return "已完成", progress, *metrics
+                if metrics == test_metrics(retest):
+                    return RETESTED, progress, *metrics
+                return "复测不一致", progress, None, None
     if code:
         state = "输出待核查" if code == "0" else f"失败 ({code})"
     elif time.time() - log.stat().st_mtime > 900:
@@ -106,7 +124,7 @@ def report():
             n = TARGETS[key][2]
             try:
                 state, progress, a, f = inspect(model, key, n)
-                if state == "已完成" and not (0 <= a <= 1 and 0 <= f <= 1):
+                if state in ("已完成", RETESTED) and not (0 <= a <= 1 and 0 <= f <= 1):
                     raise ValueError("Invalid metrics")
             except (OSError, ValueError, TypeError, KeyError, IndexError, EOFError) as error:
                 print(model, key, error, flush=True)
@@ -114,7 +132,7 @@ def report():
             rows.append(dict(model=NAMES[model], task=key, status=state, progress=progress, n_test=n,
                              paper_acc=pa, test_acc=a, delta_acc_pp=None if a is None else 100*(a-pa),
                              paper_f1=pf, test_f1=f, delta_f1_pp=None if f is None else 100*(f-pf)))
-    done = sum(r["status"] == "已完成" for r in rows[:-5])
+    done = sum(r["status"] in ("已完成", RETESTED) for r in rows[:-5])
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     lines = ["# MMRDR v1 视觉模型复现", "", f"{stamp}　新增实验完成 {done}/20 项，另列 RETFound 供比较。", "",
              "微调进度按轮次计，线性探测按已保存的测试预测文件数计。差值为实测减论文，单位为百分点。", "",
@@ -130,6 +148,10 @@ def report():
             else:
                 values.append("—" if value is None else str(value))
         lines.append("|" + "|".join(values) + "|")
+    if any(r["status"] == RETESTED for r in rows):
+        lines.extend(["", "标为“复测通过”的任务在测试结束后遇到启动脚本错误，原始退出码 127 已保留。"
+                      "使用验证集最佳权重独立复测，准确率和宏 F1 均与原始测试记录完全一致。"
+                      "[复测日志](resnet/retest.log)"])
     lines.extend(["", f"论文基准取自 [MMRDR 表 3]({REFERENCE})。只列测试结果，验证集指标不参与对照。",
                   "分级采用整体准确率和宏 F1。病灶采用七项二分类准确率的均值及七个阳性类别的宏 F1。"
                   "KeepFIT、FLAIR 根据原脚本保存的逐样本概率取最大概率类别，并核对测试标签和顺序后汇总。",
