@@ -51,3 +51,6 @@
 [submodule "nnWNet"]
 	path = 血管分割sota/nnWNet
 	url = https://github.com/Yanfeng-Zhou/nnWNet.git
+[submodule "MMAC/MMAC"]
+	path = MMAC/MMAC
+	url = https://github.com/FDU-VTS/MMAC.git
