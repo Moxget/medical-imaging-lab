@@ -2,7 +2,7 @@
     "folders": [
         {
             "name": "DSCNet",
-            "path": "DSCNet"
+            "path": "血管分割sota/DSCNet"
         }
     ],
     "settings": {
