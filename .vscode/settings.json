@@ -1,27 +1,27 @@
 {
-    "python.defaultInterpreterPath": "${workspaceFolder}/DSCNet/.venv/bin/python",
+    "python.defaultInterpreterPath": "${workspaceFolder}/血管分割sota/DSCNet/.venv/bin/python",
     "python.terminal.activateEnvironment": true,
     "python.analysis.extraPaths": [
-        "${workspaceFolder}/Ultra",
-        "${workspaceFolder}/DSCNet/DSCNet_2D_opensource/Code/DRIVE",
-        "${workspaceFolder}/DSCNet/DSCNet_2D_opensource/Code/DRIVE/DSCNet"
+        "${workspaceFolder}/血管分割sota/Ultra",
+        "${workspaceFolder}/血管分割sota/DSCNet/DSCNet_2D_opensource/Code/DRIVE",
+        "${workspaceFolder}/血管分割sota/DSCNet/DSCNet_2D_opensource/Code/DRIVE/DSCNet"
     ],
     "python-envs.defaultPackageManager": "ms-python.python:uv",
     "python-envs.pythonProjects": [
         {
-            "path": "Ultra",
+            "path": "血管分割sota/Ultra",
             "envManager": "ms-python.python:venv",
             "packageManager": "ms-python.python:uv"
         },
         {
-            "path": "DSCNet",
+            "path": "血管分割sota/DSCNet",
             "envManager": "ms-python.python:venv",
             "packageManager": "ms-python.python:uv"
         }
     ],
     "terminal.integrated.env.osx": {
-        "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
-        "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+        "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/DSCNet/.uv-cache",
+        "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/DSCNet/.cache/matplotlib",
         "PYTHONUNBUFFERED": "1"
     }
 }

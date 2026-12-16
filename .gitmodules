@@ -1,9 +1,9 @@
 [submodule "DSCNet"]
-	path = DSCNet
+	path = 血管分割sota/DSCNet
 	url = https://github.com/Moxget/DSCNet.git
 	branch = research
 [submodule "Ultra"]
-	path = Ultra
+	path = 血管分割sota/Ultra
 	url = https://github.com/Moxget/Ultra.git
 	branch = research
 [submodule "MMRDR_Evaluation"]
@@ -12,3 +12,42 @@
 [submodule "RETFound"]
 	path = RETFound
 	url = https://github.com/rmaphoh/RETFound.git
+[submodule "CS2-Net"]
+	path = 血管分割sota/CS2-Net
+	url = https://github.com/iMED-Lab/CS-Net.git
+[submodule "FR-UNet"]
+	path = 血管分割sota/FR-UNet
+	url = https://github.com/lseventeen/FR-UNet.git
+[submodule "MDAE-Net"]
+	path = 血管分割sota/MDAE-Net
+	url = https://github.com/gegao310/VesselSeg-Pytorch-master.git
+[submodule "LWNet"]
+	path = 血管分割sota/LWNet
+	url = https://github.com/agaldran/lwnet.git
+[submodule "Ultra-upstream"]
+	path = 血管分割sota/公开原版/Ultra
+	url = https://github.com/iMED-Lab/Ultra.git
+[submodule "DSCNet-upstream"]
+	path = 血管分割sota/公开原版/DSCNet
+	url = https://github.com/YaoleiQi/DSCNet.git
+[submodule "Learning-AV"]
+	path = 血管分割sota/Learning-AV
+	url = https://github.com/rmaphoh/Learning-AVSegmentation.git
+[submodule "MIAV"]
+	path = 血管分割sota/MIAV
+	url = https://github.com/TwistedW/MIAV.git
+[submodule "RRWNet"]
+	path = 血管分割sota/RRWNet
+	url = https://github.com/j-morano/rrwnet.git
+[submodule "nnUNet"]
+	path = 血管分割sota/nnUNet
+	url = https://github.com/MIC-DKFZ/nnUNet.git
+[submodule "DconnNet"]
+	path = 血管分割sota/DconnNet
+	url = https://github.com/Zyun-Y/DconnNet.git
+[submodule "ConDSeg"]
+	path = 血管分割sota/ConDSeg
+	url = https://github.com/Mengqi-Lei/ConDSeg.git
+[submodule "nnWNet"]
+	path = 血管分割sota/nnWNet
+	url = https://github.com/Yanfeng-Zhou/nnWNet.git

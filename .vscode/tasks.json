@@ -9,18 +9,18 @@
                 "pip",
                 "check",
                 "--python",
-                "${workspaceFolder}/Ultra/.venv/bin/python"
+                "${workspaceFolder}/血管分割sota/Ultra/.venv/bin/python"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/Ultra",
+                "cwd": "${workspaceFolder}/血管分割sota/Ultra",
                 "env": {
-                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
-                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
-                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_raw": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_results",
                     "nnUNet_compile": "false",
                     "nnUNet_n_proc_DA": "0",
-                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/Ultra/.cache/matplotlib"
                 }
             },
             "problemMatcher": []
@@ -36,15 +36,15 @@
                 "scripts/convert_les_av.py"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/Ultra",
+                "cwd": "${workspaceFolder}/血管分割sota/Ultra",
                 "env": {
-                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
-                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
-                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_raw": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_results",
                     "nnUNet_compile": "false",
                     "nnUNet_n_proc_DA": "0",
-                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/Ultra/.cache/matplotlib"
                 }
             },
             "problemMatcher": []
@@ -68,15 +68,15 @@
                 "--verify_dataset_integrity"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/Ultra",
+                "cwd": "${workspaceFolder}/血管分割sota/Ultra",
                 "env": {
-                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
-                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
-                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_raw": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_results",
                     "nnUNet_compile": "false",
                     "nnUNet_n_proc_DA": "0",
-                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/Ultra/.cache/matplotlib"
                 }
             },
             "problemMatcher": []
@@ -92,15 +92,15 @@
                 "scripts/smoke_test.py"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/Ultra",
+                "cwd": "${workspaceFolder}/血管分割sota/Ultra",
                 "env": {
-                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
-                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
-                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_raw": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_results",
                     "nnUNet_compile": "false",
                     "nnUNet_n_proc_DA": "0",
-                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/Ultra/.cache/matplotlib"
                 }
             },
             "problemMatcher": []
@@ -116,15 +116,15 @@
                 "scripts/export_tensorboard_graph.py"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/Ultra",
+                "cwd": "${workspaceFolder}/血管分割sota/Ultra",
                 "env": {
-                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
-                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
-                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_raw": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_results",
                     "nnUNet_compile": "false",
                     "nnUNet_n_proc_DA": "0",
-                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/Ultra/.cache/matplotlib"
                 }
             },
             "problemMatcher": []
@@ -146,15 +146,15 @@
                 "--load_fast=false"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/Ultra",
+                "cwd": "${workspaceFolder}/血管分割sota/Ultra",
                 "env": {
-                    "nnUNet_raw": "${workspaceFolder}/Ultra/data/nnUNet_raw",
-                    "nnUNet_preprocessed": "${workspaceFolder}/Ultra/data/nnUNet_preprocessed",
-                    "nnUNet_results": "${workspaceFolder}/Ultra/data/nnUNet_results",
+                    "nnUNet_raw": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_raw",
+                    "nnUNet_preprocessed": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_preprocessed",
+                    "nnUNet_results": "${workspaceFolder}/血管分割sota/Ultra/data/nnUNet_results",
                     "nnUNet_compile": "false",
                     "nnUNet_n_proc_DA": "0",
-                    "UV_CACHE_DIR": "${workspaceFolder}/Ultra/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/Ultra/.cache/matplotlib"
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/Ultra/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/Ultra/.cache/matplotlib"
                 }
             },
             "problemMatcher": []
@@ -168,10 +168,10 @@
                 "--locked"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/DSCNet",
+                "cwd": "${workspaceFolder}/血管分割sota/DSCNet",
                 "env": {
-                    "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/DSCNet/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/DSCNet/.cache/matplotlib",
                     "PYTHONUNBUFFERED": "1"
                 }
             },
@@ -185,13 +185,13 @@
                 "pip",
                 "check",
                 "--python",
-                "${workspaceFolder}/DSCNet/.venv/bin/python"
+                "${workspaceFolder}/血管分割sota/DSCNet/.venv/bin/python"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/DSCNet",
+                "cwd": "${workspaceFolder}/血管分割sota/DSCNet",
                 "env": {
-                    "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/DSCNet/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/DSCNet/.cache/matplotlib",
                     "PYTHONUNBUFFERED": "1"
                 }
             },
@@ -213,10 +213,10 @@
                 "-v"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/DSCNet",
+                "cwd": "${workspaceFolder}/血管分割sota/DSCNet",
                 "env": {
-                    "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/DSCNet/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/DSCNet/.cache/matplotlib",
                     "PYTHONUNBUFFERED": "1"
                 }
             },
@@ -235,10 +235,10 @@
                 "smoke"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/DSCNet",
+                "cwd": "${workspaceFolder}/血管分割sota/DSCNet",
                 "env": {
-                    "UV_CACHE_DIR": "${workspaceFolder}/DSCNet/.uv-cache",
-                    "MPLCONFIGDIR": "${workspaceFolder}/DSCNet/.cache/matplotlib",
+                    "UV_CACHE_DIR": "${workspaceFolder}/血管分割sota/DSCNet/.uv-cache",
+                    "MPLCONFIGDIR": "${workspaceFolder}/血管分割sota/DSCNet/.cache/matplotlib",
                     "PYTHONUNBUFFERED": "1"
                 }
             },
