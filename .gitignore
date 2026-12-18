@@ -14,6 +14,14 @@ sftp.json
 *.p12
 *.pfx
 /.pre-git-backup.*
+*.local.yaml
+*.local.yml
+*.local.json
+credentials.json
+secrets.json
+secrets.yaml
+secrets.yml
+.secrets/
 
 # Python and uv (keep uv.lock)
 .venv/
@@ -40,6 +48,44 @@ __pycache__/
 /checkpoints/
 /runs/
 /wandb/
+
+# 实验管理目录仅在本地维护，含说明和模板。
+/实验管理/
+# 保留旧路径的忽略规则，防止恢复历史备份时误提交。
+/实验日志.md
+/研究路线.md
+/plans/
+/*/实验日志.md
+/*/研究路线.md
+/*/plans/
+/benchmarks/*/实验日志.md
+/benchmarks/*/plans/
+/benchmarks/*/研究路线.md
+/configs/*.yaml
+/configs/*.yml
+/configs/models/*.yaml
+/configs/models/*.yml
+/*/configs/*.yaml
+/*/configs/*.yml
+/*/configs/models/*.yaml
+/*/configs/models/*.yml
+
+# 兼容直接在课题目录启动的训练。保留 src/data/ 等代码目录。
+/*/data/
+/*/datasets/
+!/src/data/
+!/src/datasets/
+/*/weights/
+/*/output/
+/*/outputs/
+/*/results/
+/*/checkpoints/
+/*/runs/
+/*/predictions/
+/*/tensorboard/
+/*/wandb/
+/predictions/
+/tensorboard/
 *.log
 events.out.tfevents.*
 *.pt

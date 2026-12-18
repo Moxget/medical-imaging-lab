@@ -36,7 +36,7 @@ class RecoveryTest(unittest.TestCase):
 
     def test_verified_retest(self):
         shutil.copyfile(self.metrics, self.retest)
-        self.assertEqual(self.check_status(), ("已完成（复测通过）", "100/100", .91, .75))
+        self.assertEqual(self.check_status(), ("已完成（复测通过）", "100/100", .91, .75, None))
 
     def test_only_recover_exact_incident(self):
         self.assertIsNone(self.check_status()[2])
