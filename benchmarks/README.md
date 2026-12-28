@@ -1,5 +1,7 @@
 # Benchmark 运行与维护指南
 
+这里集中维护数据检查、训练、测试和指标汇总的脚本与依赖。计划、结果入口和复盘统一放在主仓库的本地目录 `实验管理/`。需要运行或排查任务时再使用本指南。
+
 MMRDR 全量实验的[实时结果、后台队列和复现入口](mmrdr/README.md)单独维护。
 
 所有命令从 `medical-imaging-lab` 根目录执行。先按任务选入口。
@@ -24,7 +26,7 @@ uv run --project benchmarks/mmrdr --frozen python benchmarks/mmrdr/run.py UWF
 uv run --project benchmarks/retfound --frozen python benchmarks/retfound/run.py
 ```
 
-每次创建独立的 `outputs/mmrdr/` 或 `outputs/retfound/` 子目录。查看 `run.json`、`run.log`、`metrics_test.csv` 和混淆矩阵。小样本流程重载最佳权重并测试后清理临时检查点。正式训练会保留检查点。
+脚本在 `outputs/mmrdr/` 或 `outputs/retfound/` 下创建独立的原始目录。按北京时间启动日将运行记录归档到 `outputs/<项目>/YYYYMMDD/YYYYMMDD-N/`，保留脚本使用的原始路径。查看 `run.json`、`run.log`、`metrics_test.csv` 和混淆矩阵。小样本流程重载最佳权重并测试后清理临时检查点。正式训练会保留检查点。
 
 ## 换机器或重建
 

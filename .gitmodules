@@ -54,3 +54,24 @@
 [submodule "MMAC/MMAC"]
 	path = MMAC/MMAC
 	url = https://github.com/FDU-VTS/MMAC.git
+[submodule "CLAT"]
+	path = CLAT
+	url = https://github.com/Sorades/CLAT.git
+[submodule "Mobius"]
+	path = Mobius
+	url = https://github.com/NJU-MedAI-Lab/Mobius.git
+[submodule "LISA"]
+	path = LISA
+	url = https://github.com/JIA-Lab-research/LISA.git
+[submodule "MedSAM"]
+	path = MedSAM
+	url = https://github.com/bowang-lab/MedSAM.git
+[submodule "MedSAM3"]
+	path = MedSAM3
+	url = https://github.com/Joey-S-Liu/MedSAM3.git
+[submodule "MedCLIPSeg"]
+	path = MedCLIPSeg
+	url = https://github.com/HealthX-Lab/MedCLIPSeg.git
+[submodule "sam2"]
+	path = sam2
+	url = https://github.com/facebookresearch/sam2.git

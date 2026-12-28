@@ -9,9 +9,9 @@ from pathlib import Path
 import time
 
 import numpy as np
-from sklearn.metrics import f1_score
+from sklearn.metrics import accuracy_score, f1_score
 
-from paper_report import REFERENCE, TARGETS, read, status, write
+from paper_report import REFERENCE, TARGETS, exact_accuracy, read, status, write
 
 BASE = Path(__file__).resolve().parents[2] / "outputs/mmrdr/baselines-v1"
 TASKS = ("CFP_grade", "CFP_lesion", "UWF_grade", "UWF_lesion", "OCT_grade")
@@ -44,7 +44,8 @@ def probe_metrics(folder, labels, rows):
             raise ValueError(f"Bad probabilities in {folder}/{label}")
         preds.append(p.argmax(axis=1))
     pred = preds[0] if grade else np.column_stack(preds)
-    return float(np.mean(truth == pred)), f1_score(truth, pred, average="macro", zero_division=0)
+    exact = None if grade else accuracy_score(truth, pred)
+    return float(np.mean(truth == pred)), f1_score(truth, pred, average="macro", zero_division=0), exact
 
 
 RETESTED = "已完成（复测通过）"
@@ -53,14 +54,14 @@ WRAPPER_ERROR = "benchmarks/mmrdr/finetune_job.sh: line 50: --frozen: command no
 
 def test_metrics(path):
     row, = list(csv.DictReader(path.read_text().splitlines()))
-    return float(row["acc_avg"]), float(row["f1_macro"])
+    return float(row["acc_avg"]), float(row["f1_macro"]), exact_accuracy(row)
 
 
 def inspect(model, key, n):
     mod, target = key.split("_")
     if model == "retfound":
         old = status(BASE.parent / "mmrdr-v1", key)
-        return old["status"], f'{old["epochs"]}/100', old["test_acc"], old["test_f1"]
+        return old["status"], f'{old["epochs"]}/100', old["test_acc"], old["test_f1"], old["acc_exact"]
     probe = model in ("keepfit", "flair")
     folder = BASE / model / (mod if probe else key)
     code = read(folder / "exit.code").strip()
@@ -68,10 +69,10 @@ def inspect(model, key, n):
     progress = "—"
     if not log.is_file():
         if probe and read(folder.parent / "exit.code").strip():
-            return "队列异常", progress, None, None
+            return "队列异常", progress, None, None, None
         if probe and "Starting" not in read(BASE / f"{model}.queue.log"):
-            return "待校验权重", progress, None, None
-        return "等待启动", progress, None, None
+            return "待校验权重", progress, None, None, None
+        return "等待启动", progress, None, None, None
     state = "运行中"
     if probe:
         labels = ("grade",) if target == "grade" else LESIONS
@@ -100,12 +101,12 @@ def inspect(model, key, n):
                     return "已完成", progress, *metrics
                 if metrics == test_metrics(retest):
                     return RETESTED, progress, *metrics
-                return "复测不一致", progress, None, None
+                return "复测不一致", progress, None, None, None
     if code:
         state = "输出待核查" if code == "0" else f"失败 ({code})"
     elif time.time() - log.stat().st_mtime > 900:
         state = "日志已停更超过15分钟"
-    return state, progress, None, None
+    return state, progress, None, None, None
 
 
 def test_rows(mod, n):
@@ -123,21 +124,22 @@ def report():
         for key, (pa, pf) in zip(TASKS, targets):
             n = TARGETS[key][2]
             try:
-                state, progress, a, f = inspect(model, key, n)
+                state, progress, a, f, exact = inspect(model, key, n)
                 if state in ("已完成", RETESTED) and not (0 <= a <= 1 and 0 <= f <= 1):
                     raise ValueError("Invalid metrics")
             except (OSError, ValueError, TypeError, KeyError, IndexError, EOFError) as error:
                 print(model, key, error, flush=True)
-                state, progress, a, f = "输出待核查", "—", None, None
+                state, progress, a, f, exact = "输出待核查", "—", None, None, None
             rows.append(dict(model=NAMES[model], task=key, status=state, progress=progress, n_test=n,
                              paper_acc=pa, test_acc=a, delta_acc_pp=None if a is None else 100*(a-pa),
-                             paper_f1=pf, test_f1=f, delta_f1_pp=None if f is None else 100*(f-pf)))
+                             paper_f1=pf, test_f1=f, delta_f1_pp=None if f is None else 100*(f-pf),
+                             acc_exact=exact))
     done = sum(r["status"] in ("已完成", RETESTED) for r in rows[:-5])
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     lines = ["# MMRDR v1 视觉模型复现", "", f"{stamp}　新增实验完成 {done}/20 项，另列 RETFound 供比较。", "",
              "微调进度按轮次计，线性探测按已保存的测试预测文件数计。差值为实测减论文，单位为百分点。", "",
-             "|模型|任务|状态|进度|测试量|论文 Acc|测试 Acc|差值|论文 F1|测试 F1|差值|",
-             "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+             "|模型|任务|状态|进度|测试量|论文 Acc|测试 Acc|差值|论文 F1|测试 F1|差值|整图 Exact ACC|",
+             "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for row in rows:
         values = []
         for field, value in row.items():
@@ -154,6 +156,7 @@ def report():
                       "[复测日志](resnet/retest.log)"])
     lines.extend(["", f"论文基准取自 [MMRDR 表 3]({REFERENCE})。只列测试结果，验证集指标不参与对照。",
                   "分级采用整体准确率和宏 F1。病灶采用七项二分类准确率的均值及七个阳性类别的宏 F1。"
+                  "整图 Exact ACC 要求七项全部正确，含全阴性图。分级或缺失值显示为 —。"
                   "KeepFIT、FLAIR 根据原脚本保存的逐样本概率取最大概率类别，并核对测试标签和顺序后汇总。",
                   "本次使用与 RETFound 相同的 v1 清理版、固定测试集和本地验证划分。训练侧移除 104 张，修正 1 条 UWF 标签。"
                   "OCT 原始标签分布与论文表 2 存在差异，详见 [RETFound 报告](../mmrdr-v1/REPORT.md)。",

@@ -57,6 +57,13 @@ bash benchmarks/mmrdr/launch_vlm.sh
 - [调度程序](vlm/schedule_vlm.py) 按 GPU 空闲情况串行运行三个模型。38B 和 34B 各需 4 卡，78B 需 8 卡。使用 BF16 单样本分层推理。InternVL3 使用 Transformers 原生处理器、贪心生成和 512 个新 token 上限。HuatuoGPT-Vision 复用本机 `/data/lr/inspiration/M3CoTBench/inference/models/medical_models/HuatuoGPT-Vision` 的代码，在临时副本中使用 SDPA 和主检查点的视觉权重，保留其生成设置。这里的多卡推理和原 WebUI、逐卡复制方式存在实现差异。未安排 InternVL3-38B 的 LoRA 微调。
 - 大模型输出位于 `vlm/模型名/` 下的 JSONL、`run.log` 和 `scores.json`。使用作者的 [compute_from_jsonl.py](../../MMRDR_Evaluation/compute_from_jsonl.py)，病灶准确率要求全部标签完全匹配。若分级输出无法匹配类别则标明待核查。推理异常后先排查日志，归档失败的 `exit.code` 后可从已写入的完整样本继续。
 
+### 病灶整图准确率
+
+`acc_exact` 为 CFP、UWF 测试图像中七项病灶有无均预测正确的比例。漏报或误报任意一项均计整图错误，全阴性图也计入分母。保留原七项平均 ACC 和宏 F1，选模规则不变。
+
+- [多标签微调](../../MMRDR_Evaluation/RETFound/engine_finetune.py#L204) 沿用 sigmoid 概率大于 0.5 的判定，验证和测试均计算，测试写入新运行的 `metrics_test.csv`。
+- [独立二分类](suite_report.py#L31) 按测试集行序核对并合并七份预测，沿用最大概率类别。[RETFound 报告](paper_report.py) 和 [视觉模型总表](suite_report.py) 均在末列列出整图准确率。分级任务及缺少该字段的历史微调 CSV 留空，无法从逐标签汇总推算。历史补测见[跨日汇总](../../outputs/mmrdr/汇总/README.md)。
+
 ## 本机视觉权重
 
 相对目录为 `weights/mmrdr/`。加载前核对以下 SHA-256。Bio_ClinicalBERT 来自 `/data/lr/inspiration/MM-Retinal/pretrain/Bio_ClinicalBERT`，校验记录为 `Bio_ClinicalBERT/SHA256SUMS`。
