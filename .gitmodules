@@ -72,3 +72,6 @@
 [submodule "MedCLIPSeg"]
 	path = MedCLIPSeg
 	url = https://github.com/HealthX-Lab/MedCLIPSeg.git
+[submodule "sam2"]
+	path = sam2
+	url = https://github.com/facebookresearch/sam2.git
